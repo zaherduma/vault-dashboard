@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مركز قيادة الخزنة العلمية | Obsidian Vault Dashboard</title>
+    <meta name="description" content="لوحة تحكم تفاعلية لخزنة Obsidian — تصفح، ابحث، عدّل، أضف ملاحظات، وصدّر ملفاتك">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {theme: {extend: {colors: {primary: '#2F7DF6', primaryHover: '#1d63d3', accentGold: '#CC9900'}}}};
+    </script>
+    <style>
+        body {font-family: 'Tajawal', sans-serif; background: #f1f5f9;}
+        ::-webkit-scrollbar {width: 6px;}
+        ::-webkit-scrollbar-thumb {background: #cbd5e1; border-radius: 3px;}
+        .card {background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);}
+        .btn {transition: all 0.15s; cursor: pointer;}
+        .btn:active {transform: scale(0.97);}
+        .selected-row {background: #eff6ff !important; border-right: 3px solid #2F7DF6;}
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- HEADER -->
+<header class="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl">📚</span>
+            <div>
+                <h1 class="text-xl font-extrabold text-slate-900">مركز قيادة الخزنة</h1>
+                <p class="text-xs text-slate-400 font-bold">تصفح، عدّل، أضف ملاحظات، وصدّر — كل شيء من مكان واحد</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div id="connection-status" class="px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-red-500"></span> غير متصل
+            </div>
+            <button onclick="refreshData()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-sm font-bold btn">🔄 تحديث</button>
+        </div>
+    </div>
+</header>
+
+<!-- API CONFIG BAR (shown when not connected) -->
+<div id="config-bar" class="bg-amber-50 border-b border-amber-200 px-6 py-3">
+    <div class="max-w-7xl mx-auto flex items-center gap-4 flex-wrap">
+        <span class="text-xs font-bold text-amber-700">⚙️ إعدادات الاتصال بالخادم المحلي:</span>
+        <input type="text" id="api-url-input" value="http://127.0.0.1:8777" placeholder="http://127.0.0.1:8777"
+               class="px-3 py-1.5 text-xs bg-white border border-amber-300 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none font-medium w-64">
+        <button onclick="setApiUrl()" class="px-4 py-1.5 bg-amber-500 text-white text-xs font-bold rounded-lg btn">اتصال</button>
+        <span class="text-[10px] text-amber-500">أدخل عنوان الخادم المحلي (vault_api_server.py)</span>
+    </div>
+</div>
+
+<!-- MAIN -->
+<main class="flex-1 max-w-7xl mx-auto w-full p-4 md:p-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- LEFT: File Browser -->
+    <div class="lg:w-2/3 flex flex-col gap-6">
+
+        <!-- Stats -->
+        <div class="grid grid-cols-4 gap-3">
+            <div class="card p-4 text-center">
+                <div class="text-2xl font-black text-primary" id="stat-words">-</div>
+                <div class="text-[10px] font-bold text-slate-400 mt-1">كلمات الرسالة</div>
+            </div>
+            <div class="card p-4 text-center">
+                <div class="text-2xl font-black text-indigo-600" id="stat-md">-</div>
+                <div class="text-[10px] font-bold text-slate-400 mt-1">ملفات MD</div>
+            </div>
+            <div class="card p-4 text-center">
+                <div class="text-2xl font-black text-amber-600" id="stat-attach">-</div>
+                <div class="text-[10px] font-bold text-slate-400 mt-1">مرفقات</div>
+            </div>
+            <div class="card p-4 text-center">
+                <div class="text-2xl font-black text-slate-600" id="stat-size">-</div>
+                <div class="text-[10px] font-bold text-slate-400 mt-1">حجم الخزنة</div>
+            </div>
+        </div>
+
+        <!-- Search + Tabs -->
+        <div class="card overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
+                <input type="text" id="search-input" oninput="searchVault(this.value)" placeholder="🔍 بحث في أسماء ومحتوى الملفات..."
+                       class="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary focus:outline-none font-medium">
+                <div class="flex gap-2 text-xs font-bold">
+                    <button onclick="switchTab('all')" id="tab-all" class="tab-btn px-4 py-2.5 rounded-xl bg-primary text-white">الكل</button>
+                    <button onclick="switchTab('thesis')" id="tab-thesis" class="tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">📘 الرسالة</button>
+                    <button onclick="switchTab('journal')" id="tab-journal" class="tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">🟢 البوح</button>
+                    <button onclick="switchTab('attachments')" id="tab-attachments" class="tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">📎 مرفقات</button>
+                </div>
+            </div>
+            <div class="max-h-[500px] overflow-y-auto">
+                <table class="w-full text-right text-sm">
+                    <thead class="bg-slate-50 text-[11px] font-extrabold text-slate-400 sticky top-0">
+                        <tr><th class="py-3 px-4">الملف</th><th class="py-3 px-4">المسار</th><th class="py-3 px-4">القسم</th><th class="py-3 px-4">التاريخ</th><th class="py-3 px-4">حجم/كلمات</th></tr>
+                    </thead>
+                    <tbody id="files-tbody"></tbody>
+                </table>
+                <div id="no-results" class="hidden py-12 text-center text-slate-400 font-bold">لا توجد نتائج</div>
+            </div>
+        </div>
+
+        <!-- Export -->
+        <div class="card p-5">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3">📥 تصدير الملفات المحددة</h3>
+            <div class="flex flex-wrap gap-2 mb-3 min-h-[36px] p-2 bg-slate-50 rounded-xl border border-slate-100" id="export-chips">
+                <span id="export-empty" class="text-xs text-slate-400 py-1">انقر على صف لاختياره للتصدير</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-1 cursor-pointer text-xs font-bold"><input type="radio" name="export-fmt" value="docx" checked class="accent-primary"> Word</label>
+                    <label class="flex items-center gap-1 cursor-pointer text-xs font-bold"><input type="radio" name="export-fmt" value="pdf" class="accent-primary"> PDF</label>
+                </div>
+                <button onclick="doExport()" class="px-5 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl btn">📥 تصدير لسطح المكتب</button>
+            </div>
+            <div id="export-status" class="text-xs font-bold text-slate-500 mt-2"></div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Quick Add + Preview -->
+    <div class="lg:w-1/3 flex flex-col gap-4">
+
+        <!-- Quick Add -->
+        <div class="card p-5">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+                <span class="text-lg">✍️</span> إضافة سريعة إلى الخزنة
+            </h3>
+
+            <div class="mb-3">
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">اختر وضع الحفظ</label>
+                <div class="flex gap-2 mb-2">
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="save-mode" value="existing" checked onchange="toggleSaveMode()" class="accent-primary sr-only peer">
+                        <div class="peer-checked:bg-blue-50 peer-checked:border-primary peer-checked:text-primary text-center px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold transition-all">📄 ملف موجود</div>
+                    </label>
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="save-mode" value="new" onchange="toggleSaveMode()" class="accent-primary sr-only peer">
+                        <div class="peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 text-center px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold transition-all">🆕 ملف جديد</div>
+                    </label>
+                </div>
+
+                <div id="save-existing-mode">
+                    <label class="text-[10px] font-bold text-slate-400">الملف المستهدف</label>
+                    <div id="selected-file-box" class="mt-1 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs font-bold text-slate-500 min-h-[32px] flex items-center">
+                        ← انقر على ملف في القائمة
+                    </div>
+                </div>
+
+                <div id="save-new-mode" class="hidden">
+                    <label class="text-[10px] font-bold text-slate-400">مسار الملف الجديد</label>
+                    <div class="flex gap-1 mt-1">
+                        <select id="folder-select" class="flex-1 text-xs font-medium bg-white border border-slate-200 rounded-xl px-2 py-2"></select>
+                    </div>
+                    <input type="text" id="new-file-name" placeholder="اسم الملف (مثال: ملاحظاتي.md)" 
+                           class="mt-1 w-full text-xs font-medium bg-white border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+                </div>
+            </div>
+
+            <textarea id="quick-text" rows="3" placeholder="اكتب ملاحظتك أو النص الذي تريد إضافته..."
+                      class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none resize-y mb-3 font-medium"></textarea>
+
+            <div class="flex items-center justify-between">
+                <label class="flex items-center gap-1 cursor-pointer">
+                    <input type="checkbox" id="add-timestamp" checked class="accent-primary">
+                    <span class="text-[10px] font-bold text-slate-500">إضافة توقيت</span>
+                </label>
+                <button onclick="saveToVault()" class="px-5 py-2 bg-primary text-white text-sm font-bold rounded-xl btn">💾 حفظ في الخزنة</button>
+            </div>
+            <div id="save-status" class="text-xs font-bold text-emerald-600 mt-2"></div>
+        </div>
+
+        <!-- Preview -->
+        <div class="card p-5 flex-1 min-h-[200px] max-h-[500px] overflow-y-auto">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+                <span class="text-lg">👁️</span> معاينة الملف
+            </h3>
+            <div id="file-preview" class="text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-wrap">
+                <span class="text-slate-400">اختر ملفاً من القائمة لمعاينته</span>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="bg-white border-t border-slate-200 py-4 text-center text-[10px] text-slate-400 font-bold">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2 px-6">
+        <span>© 2026 الخزنة العلمية — محمد زاهر النجار</span>
+        <span class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+            تطوير: Hermes Agent
+        </span>
+    </div>
+</footer>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────
+let API_BASE = localStorage.getItem('vault_api_url') || 'http://127.0.0.1:8777';
+let allFiles = [];
+let currentTab = 'all';
+let selectedFilePath = null;
+let exportFiles = [];
+let selectedRowEl = null;
+
+// ─── API URL ─────────────────────────────────────────
+function setApiUrl() {
+    const url = document.getElementById('api-url-input').value.trim();
+    API_BASE = url;
+    localStorage.setItem('vault_api_url', url);
+    init();
+}
+
+document.getElementById('api-url-input').value = API_BASE;
+
+// ─── INIT ────────────────────────────────────────────
+async function init() {
+    const connected = await checkConnection();
+    if (connected) {
+        await refreshData();
+        await loadFolderTree();
+    }
+}
+
+async function checkConnection() {
+    const badge = document.getElementById('connection-status');
+    const bar = document.getElementById('config-bar');
+    try {
+        const r = await fetch(API_BASE + '/api/status');
+        if (r.ok) {
+            badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-2';
+            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> متصل';
+            bar.classList.add('hidden');
+            return true;
+        }
+    } catch(e) {}
+    badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200 flex items-center gap-2';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> غير متصل';
+    bar.classList.remove('hidden');
+    return false;
+}
+
+async function refreshData() {
+    try {
+        const r = await fetch(API_BASE + '/api/vault-scan');
+        const d = await r.json();
+        allFiles = d.all_files;
+        document.getElementById('stat-words').innerText = d.stats.total_words_thesis.toLocaleString('ar-EG');
+        document.getElementById('stat-md').innerText = d.stats.md_files;
+        document.getElementById('stat-attach').innerText = d.stats.pdf_files + d.stats.docx_files;
+        document.getElementById('stat-size').innerText = d.stats.vault_size_formatted;
+        renderTable();
+    } catch(e) { console.error('refreshData failed', e); }
+}
+
+async function loadFolderTree() {
+    try {
+        const r = await fetch(API_BASE + '/api/folders');
+        const tree = await r.json();
+        const select = document.getElementById('folder-select');
+        select.innerHTML = '<option value="">/ (جذر الخزنة)</option>';
+        buildFolderOptions(tree, select, 0);
+    } catch(e) {}
+}
+
+function buildFolderOptions(node, select, depth) {
+    if (node.type === 'folder') {
+        const prefix = '\u2003'.repeat(depth) + '📁 ';
+        const opt = document.createElement('option');
+        opt.value = node.path;
+        opt.innerText = prefix + node.name;
+        select.appendChild(opt);
+        if (node.children) node.children.forEach(c => buildFolderOptions(c, select, depth + 1));
+    }
+}
+
+// ─── TABLE ───────────────────────────────────────────
+function getFilteredFiles() {
+    const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+    let files = allFiles;
+    if (currentTab === 'thesis') files = files.filter(f => f.category === 'الرسالة');
+    else if (currentTab === 'journal') files = files.filter(f => f.category === 'البوح');
+    else if (currentTab === 'attachments') files = files.filter(f => !f.ext.includes('md'));
+    if (q) files = files.filter(f => f.name.toLowerCase().includes(q) || f.rel_path.toLowerCase().includes(q));
+    return files;
+}
+
+function renderTable() {
+    const files = getFilteredFiles();
+    const tbody = document.getElementById('files-tbody');
+    const noRes = document.getElementById('no-results');
+    tbody.innerHTML = '';
+    if (files.length === 0) { noRes.classList.remove('hidden'); return; }
+    noRes.classList.add('hidden');
+
+    files.slice(0, 100).forEach(f => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors';
+        tr.onclick = (e) => {
+            e.stopPropagation();
+            toggleExport(f);
+            if (selectedRowEl) selectedRowEl.classList.remove('selected-row');
+            tr.classList.add('selected-row');
+            selectedRowEl = tr;
+            selectedFilePath = f.rel_path;
+            document.getElementById('selected-file-box').innerHTML = `📄 <span class="text-slate-700">${f.rel_path}</span>`;
+            previewFile(f.rel_path);
+        };
+
+        const icon = {'md':'📝','pdf':'📕','docx':'📘','doc':'📘','xlsx':'📗'}[f.ext] || '📄';
+        const catBadge = f.category === 'الرسالة' ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-primary">📘 الرسالة</span>' :
+                         f.category === 'البوح' ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">🟢 البوح</span>' :
+                         '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">📎 أخرى</span>';
+        const sizeText = f.ext === 'md' ? `${f.words.toLocaleString('ar-EG')} كلمة` : f.size_formatted;
+
+        tr.innerHTML = `<td class="py-2.5 px-4 font-bold text-slate-800 text-xs">${icon} ${f.name}</td>
+                        <td class="py-2.5 px-4 text-[10px] text-slate-400 font-mono">${f.rel_path.substring(0, f.rel_path.lastIndexOf('/')) || '/'}</td>
+                        <td class="py-2.5 px-4">${catBadge}</td>
+                        <td class="py-2.5 px-4 text-[10px] text-slate-500">${f.mtime}</td>
+                        <td class="py-2.5 px-4 text-[10px] font-bold text-slate-700">${sizeText}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-xs');
+    document.getElementById('tab-' + tab).className = 'tab-btn px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-xs';
+    renderTable();
+}
+
+// ─── SEARCH ──────────────────────────────────────────
+let searchTimer;
+function searchVault(q) {
+    clearTimeout(searchTimer);
+    if (q.trim().length < 2) { refreshData(); return; }
+    searchTimer = setTimeout(async () => {
+        try {
+            const r = await fetch(API_BASE + '/api/search?q=' + encodeURIComponent(q.trim()));
+            const results = await r.json();
+            allFiles = results.map(r => ({
+                name: r.name, rel_path: r.rel_path, category: 'بحث', ext: 'md',
+                size_formatted: `${r.size} حرف`, words: 0, mtime: '', mdate: ''
+            }));
+            currentTab = 'all';
+            document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-xs');
+            document.getElementById('tab-all').className = 'tab-btn px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-xs';
+            renderTable();
+        } catch(e) {}
+    }, 400);
+}
+
+// ─── EXPORT ──────────────────────────────────────────
+function toggleExport(file) {
+    const idx = exportFiles.findIndex(f => f.rel_path === file.rel_path);
+    if (idx >= 0) exportFiles.splice(idx, 1);
+    else exportFiles.push(file);
+    renderExportChips();
+}
+
+function renderExportChips() {
+    const container = document.getElementById('export-chips');
+    const empty = document.getElementById('export-empty');
+    container.querySelectorAll('.chip').forEach(e => e.remove());
+    if (exportFiles.length === 0) { empty.classList.remove('hidden'); }
+    else {
+        empty.classList.add('hidden');
+        exportFiles.forEach(f => {
+            const chip = document.createElement('span');
+            chip.className = 'chip inline-flex items-center gap-1 px-3 py-1 bg-blue-50 text-primary text-[10px] font-bold rounded-lg border border-blue-200';
+            chip.innerHTML = `📄 ${f.name} <span onclick="event.stopPropagation(); removeExport('${f.rel_path.replace(/'/g, "\\'")}')" class="cursor-pointer hover:text-red-500">✕</span>`;
+            container.appendChild(chip);
+        });
+    }
+}
+
+function removeExport(path) {
+    exportFiles = exportFiles.filter(f => f.rel_path !== path);
+    renderExportChips();
+}
+
+async function doExport() {
+    if (exportFiles.length === 0) {
+        document.getElementById('export-status').innerHTML = '<span class="text-red-500">⚠️ حدد ملفاً أولاً</span>';
+        return;
+    }
+    const fmt = document.querySelector('input[name="export-fmt"]:checked').value;
+    const status = document.getElementById('export-status');
+    status.innerHTML = '<span class="text-amber-500">⏳ جاري التصدير...</span>';
+    try {
+        const r = await fetch(API_BASE + '/api/export', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({files: exportFiles.map(f => f.rel_path), format: fmt})
+        });
+        const data = await r.json();
+        const ok = data.results.filter(r => r.ok).length;
+        status.innerHTML = `<span class="text-emerald-600">✅ تم تصدير ${ok} ملفات ← ${data.dir || 'مجلد التصدير'}</span>`;
+        setTimeout(() => { exportFiles = []; renderExportChips(); }, 2000);
+    } catch(e) {
+        status.innerHTML = '<span class="text-red-500">❌ فشل التصدير — تأكد من اتصال الخادم المحلي</span>';
+    }
+}
+
+// ─── SAVE ────────────────────────────────────────────
+function toggleSaveMode() {
+    const mode = document.querySelector('input[name="save-mode"]:checked').value;
+    document.getElementById('save-existing-mode').classList.toggle('hidden', mode !== 'existing');
+    document.getElementById('save-new-mode').classList.toggle('hidden', mode !== 'new');
+}
+
+async function saveToVault() {
+    const text = document.getElementById('quick-text').value.trim();
+    if (!text) {
+        document.getElementById('save-status').innerHTML = '<span class="text-red-500">⚠️ اكتب شيئاً</span>';
+        return;
+    }
+    const mode = document.querySelector('input[name="save-mode"]:checked').value;
+    const addTs = document.getElementById('add-timestamp').checked;
+    const status = document.getElementById('save-status');
+    status.innerHTML = '<span class="text-amber-500">⏳ جاري الحفظ...</span>';
+
+    let path;
+    if (mode === 'existing') {
+        if (!selectedFilePath) {
+            status.innerHTML = '<span class="text-red-500">⚠️ اختر ملفاً من القائمة أولاً</span>';
+            return;
+        }
+        path = selectedFilePath;
+    } else {
+        const folder = document.getElementById('folder-select').value;
+        const fname = document.getElementById('new-file-name').value.trim();
+        if (!fname) { status.innerHTML = '<span class="text-red-500">⚠️ أدخل اسم الملف</span>'; return; }
+        path = folder ? folder + '/' + fname : fname;
+    }
+
+    try {
+        const r = await fetch(API_BASE + '/api/write-file', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({path, content: text, append: mode === 'existing', add_timestamp: addTs})
+        });
+        const data = await r.json();
+        if (data.ok) {
+            status.innerHTML = `<span class="text-emerald-600">✅ تم الحفظ ← ${path}</span>`;
+            document.getElementById('quick-text').value = '';
+            setTimeout(refreshData, 1500);
+        } else {
+            status.innerHTML = `<span class="text-red-500">❌ ${data.error}</span>`;
+        }
+    } catch(e) {
+        status.innerHTML = '<span class="text-red-500">❌ فشل الحفظ — تأكد من اتصال الخادم المحلي</span>';
+    }
+}
+
+// ─── PREVIEW ─────────────────────────────────────────
+async function previewFile(relPath) {
+    const preview = document.getElementById('file-preview');
+    preview.innerHTML = '<span class="text-slate-400">⏳ جاري التحميل...</span>';
+    try {
+        const r = await fetch(API_BASE + '/api/file-content?path=' + encodeURIComponent(relPath));
+        const data = await r.json();
+        if (data.content) {
+            const escaped = data.content.substring(0, 2000).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            preview.innerHTML = escaped + (data.content.length > 2000 ? '<br><br><span class="text-slate-400">... (أول 2000 حرف)</span>' : '');
+        } else {
+            preview.innerHTML = '<span class="text-red-400">تعذر تحميل الملف</span>';
+        }
+    } catch(e) {
+        preview.innerHTML = '<span class="text-red-400">فشل الاتصال بالخادم</span>';
+    }
+}
+
+// ─── START ───────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

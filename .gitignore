@@ -1,0 +1,57 @@
+# .gitignore — Obsidian Vault Dashboard
+# لا ترفع أي ملفات شخصية أو أسرار أو بيانات الخزنة
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.env
+! .env.example
+
+# Config files with local paths/secrets
+config.json
+config.yaml
+! config.example.json
+! config.example.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+
+# System
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Obsidian
+.obsidian/
+
+# Test / Temp
+test_output/
+tmp/
+temp/
+*.tmp
+
+# Export output
+تصدير_الخزنة/
+exports/
+
+# Logs
+*.log

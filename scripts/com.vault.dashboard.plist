@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.vault.dashboard</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/path/to/vault-dashboard/backend/vault_api_server.py</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>WorkingDirectory</key>
+    <string>/path/to/vault-dashboard</string>
+    <key>StandardOutPath</key>
+    <string>/tmp/vault-dashboard.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/vault-dashboard.err</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>VAULT_PATH</key>
+        <string>/Users/USERNAME/Library/CloudStorage/GoogleDrive-email@gmail.com/ملفاتي/Obsidian Vault</string>
+    </dict>
+</dict>
+</plist>
