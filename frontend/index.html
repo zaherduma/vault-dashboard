@@ -90,15 +90,56 @@
 
         <!-- Search + Tabs -->
         <div class="card overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
-                <input type="text" id="search-input" oninput="searchVault(this.value)" placeholder="🔍 بحث في أسماء ومحتوى الملفات..."
-                       class="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary focus:outline-none font-medium">
-                <div class="flex gap-2 text-xs font-bold">
-                    <button onclick="switchTab('all')" id="tab-all" class="tab-btn px-4 py-2.5 rounded-xl bg-primary text-white">الكل</button>
-                    <button onclick="switchTab('thesis')" id="tab-thesis" class="tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">📘 الرسالة</button>
-                    <button onclick="switchTab('journal')" id="tab-journal" class="tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">🟢 البوح</button>
-                    <button onclick="switchTab('attachments')" id="tab-attachments" class="tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">📎 مرفقات</button>
+            <div class="p-4 border-b border-slate-100 space-y-3">
+                <!-- Main Search Row -->
+                <div class="relative">
+                    <input type="text" id="search-input" oninput="searchVault(this.value)" onfocus="showSearchFilters()" 
+                           placeholder="🔍 بحث متقدم: اكتب اسم ملف، كلمة داخل المحتوى، أو مسار..."
+                           class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary focus:outline-none font-medium">
+                    <button onclick="clearSearch()" id="clear-search-btn" class="hidden absolute left-3 top-3 text-slate-400 hover:text-red-500">
+                        ✕
+                    </button>
                 </div>
+
+                <!-- Advanced Filters Row -->
+                <div id="search-filters" class="hidden flex flex-wrap items-center gap-2">
+                    <span class="text-[10px] font-bold text-slate-500">تصفية:</span>
+                    <label class="filter-chip cursor-pointer">
+                        <input type="checkbox" onchange="applyFilters()" data-filter="name" checked class="sr-only peer">
+                        <span class="peer-checked:bg-blue-50 peer-checked:border-primary peer-checked:text-primary px-3 py-1 rounded-full text-[10px] font-bold bg-slate-100 border border-slate-200 text-slate-500 transition-all">📝 اسم الملف</span>
+                    </label>
+                    <label class="filter-chip cursor-pointer">
+                        <input type="checkbox" onchange="applyFilters()" data-filter="content" checked class="sr-only peer">
+                        <span class="peer-checked:bg-green-50 peer-checked:border-emerald-500 peer-checked:text-emerald-600 px-3 py-1 rounded-full text-[10px] font-bold bg-slate-100 border border-slate-200 text-slate-500 transition-all">📄 محتوى الملف</span>
+                    </label>
+                    <label class="filter-chip cursor-pointer">
+                        <input type="checkbox" onchange="applyFilters()" data-filter="path" class="sr-only peer">
+                        <span class="peer-checked:bg-purple-50 peer-checked:border-purple-500 peer-checked:text-purple-600 px-3 py-1 rounded-full text-[10px] font-bold bg-slate-100 border border-slate-200 text-slate-500 transition-all">📁 المسار</span>
+                    </label>
+                    <span class="text-[10px] text-slate-300 mx-1">|</span>
+                    <span class="text-[10px] font-bold text-slate-500">ترتيب:</span>
+                    <select onchange="applyFilters()" id="sort-order" class="text-[10px] font-bold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-slate-600">
+                        <option value="mtime-desc">الأحدث أولاً</option>
+                        <option value="mtime-asc">الأقدم أولاً</option>
+                        <option value="name-asc">الاسم (أ-ي)</option>
+                        <option value="words-desc">الأكبر حجماً</option>
+                    </select>
+                    <button onclick="clearSearch()" class="text-[10px] font-bold text-red-500 hover:underline ml-auto">مسح الكل</button>
+                </div>
+
+                <!-- Tabs Row -->
+                <div class="flex gap-2 text-xs font-bold">
+                    <button onclick="switchTab('all')" id="tab-all" class="tab-btn px-4 py-2 rounded-xl bg-primary text-white">الكل</button>
+                    <button onclick="switchTab('thesis')" id="tab-thesis" class="tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">📘 الرسالة</button>
+                    <button onclick="switchTab('journal')" id="tab-journal" class="tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">🟢 البوح</button>
+                    <button onclick="switchTab('attachments')" id="tab-attachments" class="tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200">📎 مرفقات</button>
+                </div>
+            </div>
+
+            <!-- Search Results Count -->
+            <div id="search-info" class="hidden px-4 py-2 bg-blue-50/50 border-b border-blue-100 text-[10px] font-bold text-primary flex items-center justify-between">
+                <span id="search-count"></span>
+                <button onclick="clearSearch()" class="text-red-400 hover:text-red-600">✕ إلغاء البحث</button>
             </div>
             <div class="max-h-[500px] overflow-y-auto">
                 <table class="w-full text-right text-sm">
@@ -158,12 +199,41 @@
                 </div>
 
                 <div id="save-new-mode" class="hidden">
-                    <label class="text-[10px] font-bold text-slate-400">مسار الملف الجديد</label>
-                    <div class="flex gap-1 mt-1">
-                        <select id="folder-select" class="flex-1 text-xs font-medium bg-white border border-slate-200 rounded-xl px-2 py-2"></select>
+                    <label class="text-[10px] font-bold text-slate-400">مسار الملف الجديد (اختر المجلد واكتب اسم الملف)</label>
+                    <!-- Folder Browser -->
+                    <div class="relative mt-1">
+                        <input type="text" id="folder-search-input" oninput="filterFolderTree(this.value)" onfocus="showFolderDropdown()" 
+                               placeholder="🔍 ابحث عن مجلد أو اختر من القائمة..."
+                               class="w-full text-xs font-medium bg-white border border-slate-200 rounded-xl px-3 py-2.5 pr-8 focus:ring-2 focus:ring-primary focus:outline-none">
+                        <span class="absolute left-3 top-2.5 text-slate-400 text-xs">📁</span>
+                    </div>
+                    <!-- Dropdown -->
+                    <div id="folder-dropdown" class="hidden absolute z-40 mt-1 w-72 max-h-64 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl">
+                        <div class="p-1">
+                            <div class="folder-option px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer flex items-center gap-2" 
+                                 onclick="selectFolder('')">
+                                <span>📂</span> / (جذر الخزنة)
+                            </div>
+                            <div id="folder-tree-options"></div>
+                            <div id="folder-no-results" class="hidden px-3 py-4 text-center text-[10px] text-slate-400 font-bold">
+                                لا توجد مجلدات مطابقة
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Selected folder display -->
+                    <div id="selected-folder-display" class="mt-1 text-[10px] text-slate-500 font-mono bg-slate-50 px-2 py-1 rounded">
+                        <span class="text-slate-400">المسار:</span> <span id="selected-folder-path">/</span>
                     </div>
                     <input type="text" id="new-file-name" placeholder="اسم الملف (مثال: ملاحظاتي.md)" 
-                           class="mt-1 w-full text-xs font-medium bg-white border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+                           class="mt-2 w-full text-xs font-medium bg-white border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-primary focus:outline-none">
+                    <!-- Quick path buttons -->
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <span class="text-[10px] text-slate-400 font-bold pt-1">سريع:</span>
+                        <button onclick="selectFolder('_البوح')" class="px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 btn">🟢 البوح</button>
+                        <button onclick="selectFolder('الرسالة')" class="px-2 py-1 text-[10px] font-bold bg-blue-50 text-primary rounded-lg hover:bg-blue-100 btn">📘 الرسالة</button>
+                        <button onclick="selectFolder('فرعي')" class="px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-700 rounded-lg hover:bg-amber-100 btn">📎 فرعي</button>
+                        <button onclick="selectFolder('المشاريع')" class="px-2 py-1 text-[10px] font-bold bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 btn">🚀 المشاريع</button>
+                    </div>
                 </div>
             </div>
 
@@ -196,7 +266,7 @@
 <!-- FOOTER -->
 <footer class="bg-white border-t border-slate-200 py-4 text-center text-[10px] text-slate-400 font-bold">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2 px-6">
-        <span>© 2026 الخزنة العلمية — محمد زاهر النجار</span>
+        <span>© 2026 مركز قيادة الخزنة</span>
         <span class="flex items-center gap-2">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
             تطوير: Hermes Agent
@@ -263,26 +333,83 @@ async function refreshData() {
     } catch(e) { console.error('refreshData failed', e); }
 }
 
+// ─── FOLDER TREE ─────────────────────────────────────
+let folderTreeData = null;
+let selectedFolderPath = '';
+
 async function loadFolderTree() {
     try {
         const r = await fetch(API_BASE + '/api/folders');
-        const tree = await r.json();
-        const select = document.getElementById('folder-select');
-        select.innerHTML = '<option value="">/ (جذر الخزنة)</option>';
-        buildFolderOptions(tree, select, 0);
+        folderTreeData = await r.json();
+        renderFolderDropdown('');
     } catch(e) {}
 }
 
-function buildFolderOptions(node, select, depth) {
+function renderFolderDropdown(filter) {
+    const container = document.getElementById('folder-tree-options');
+    container.innerHTML = '';
+    if (!folderTreeData) return;
+
+    let visibleCount = 0;
+    buildFolderTreeHTML(folderTreeData, container, 0, filter, {count: 0});
+
+    document.getElementById('folder-no-results').classList.toggle('hidden', container.children.length > 0);
+}
+
+function buildFolderTreeHTML(node, container, depth, filter, counter) {
     if (node.type === 'folder') {
-        const prefix = '\u2003'.repeat(depth) + '📁 ';
-        const opt = document.createElement('option');
-        opt.value = node.path;
-        opt.innerText = prefix + node.name;
-        select.appendChild(opt);
-        if (node.children) node.children.forEach(c => buildFolderOptions(c, select, depth + 1));
+        const matches = !filter || node.name.toLowerCase().includes(filter.toLowerCase());
+        
+        if (matches) {
+            const div = document.createElement('div');
+            const indent = '\u2003'.repeat(depth);
+            div.className = 'folder-option px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer flex items-center gap-2';
+            div.innerHTML = `<span>${indent}📁</span> <span>${node.name}</span>`;
+            div.onclick = (e) => {
+                e.stopPropagation();
+                selectFolder(node.path);
+            };
+            container.appendChild(div);
+            counter.count++;
+        }
+
+        // Always recurse into children (filter might match deeper)
+        if (node.children && node.children.length > 0) {
+            node.children.forEach(child => {
+                if (child.type === 'folder') {
+                    buildFolderTreeHTML(child, container, depth + 1, filter, counter);
+                }
+            });
+        }
     }
 }
+
+function showFolderDropdown() {
+    const dd = document.getElementById('folder-dropdown');
+    dd.classList.remove('hidden');
+    renderFolderDropdown(document.getElementById('folder-search-input').value);
+}
+
+function filterFolderTree(query) {
+    renderFolderDropdown(query);
+    document.getElementById('folder-dropdown').classList.remove('hidden');
+}
+
+function selectFolder(path) {
+    selectedFolderPath = path;
+    document.getElementById('selected-folder-path').innerText = path || '/';
+    document.getElementById('folder-search-input').value = path || '/';
+    document.getElementById('folder-dropdown').classList.add('hidden');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    const dd = document.getElementById('folder-dropdown');
+    const input = document.getElementById('folder-search-input');
+    if (dd && !dd.contains(e.target) && e.target !== input) {
+        dd.classList.add('hidden');
+    }
+});
 
 // ─── TABLE ───────────────────────────────────────────
 function getFilteredFiles() {
@@ -339,25 +466,99 @@ function switchTab(tab) {
     renderTable();
 }
 
-// ─── SEARCH ──────────────────────────────────────────
+// ─── SEARCH (Advanced) ───────────────────────────────
 let searchTimer;
+let lastSearchResults = null;
+let isSearching = false;
+
+function showSearchFilters() {
+    document.getElementById('search-filters').classList.remove('hidden');
+}
+
+function clearSearch() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('clear-search-btn').classList.add('hidden');
+    document.getElementById('search-info').classList.add('hidden');
+    isSearching = false;
+    lastSearchResults = null;
+    refreshData();
+}
+
+function applyFilters() {
+    const q = document.getElementById('search-input').value.trim();
+    if (q.length >= 2) searchVault(q);
+    else renderTable();
+}
+
 function searchVault(q) {
+    const btn = document.getElementById('clear-search-btn');
+    if (q.trim().length > 0) {
+        btn.classList.remove('hidden');
+    } else {
+        btn.classList.add('hidden');
+    }
+
     clearTimeout(searchTimer);
-    if (q.trim().length < 2) { refreshData(); return; }
+    if (q.trim().length < 2) {
+        if (!isSearching && q.trim().length === 0) {
+            // User cleared the search — restore original data
+            isSearching = false;
+            document.getElementById('search-info').classList.add('hidden');
+            refreshData();
+        }
+        return;
+    }
+
     searchTimer = setTimeout(async () => {
         try {
+            // Get active filters
+            const filters = [];
+            document.querySelectorAll('#search-filters input[type=checkbox]:checked').forEach(cb => {
+                filters.push(cb.dataset.filter);
+            });
+
             const r = await fetch(API_BASE + '/api/search?q=' + encodeURIComponent(q.trim()));
-            const results = await r.json();
+            let results = await r.json();
+
+            // Apply client-side filters
+            if (!filters.includes('content')) {
+                // Without content filter, search backend returns name+content matches
+                // We need to filter client-side
+                results = results.filter(item => {
+                    return filters.some(f => {
+                        if (f === 'name') return item.name.toLowerCase().includes(q.trim().toLowerCase());
+                        if (f === 'path') return item.rel_path.toLowerCase().includes(q.trim().toLowerCase());
+                        if (f === 'content') return true; // already included from backend
+                        return false;
+                    });
+                });
+            }
+
+            // Apply sorting
+            const sort = document.getElementById('sort-order').value;
+            if (sort === 'name-asc') results.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            else if (sort === 'mtime-asc') results.reverse();
+
+            lastSearchResults = results;
+            isSearching = true;
+
             allFiles = results.map(r => ({
                 name: r.name, rel_path: r.rel_path, category: 'بحث', ext: 'md',
                 size_formatted: `${r.size} حرف`, words: 0, mtime: '', mdate: ''
             }));
+
+            // Show search info
+            const info = document.getElementById('search-info');
+            const count = document.getElementById('search-count');
+            info.classList.remove('hidden');
+            count.innerText = `🔍 ${results.length} نتيجة لـ "${q.trim()}"`;
+
             currentTab = 'all';
-            document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-xs');
-            document.getElementById('tab-all').className = 'tab-btn px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-xs';
+            document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-xs');
+            document.getElementById('tab-all').className = 'tab-btn px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs';
             renderTable();
         } catch(e) {}
-    }, 400);
+    }, 350);
 }
 
 // ─── EXPORT ──────────────────────────────────────────
@@ -438,7 +639,7 @@ async function saveToVault() {
         }
         path = selectedFilePath;
     } else {
-        const folder = document.getElementById('folder-select').value;
+        const folder = selectedFolderPath;
         const fname = document.getElementById('new-file-name').value.trim();
         if (!fname) { status.innerHTML = '<span class="text-red-500">⚠️ أدخل اسم الملف</span>'; return; }
         path = folder ? folder + '/' + fname : fname;
@@ -464,21 +665,92 @@ async function saveToVault() {
 }
 
 // ─── PREVIEW ─────────────────────────────────────────
+const PREVIEW_CHUNK = 2000;
+let previewFullContent = null;
+let previewCurrentPath = null;
+
 async function previewFile(relPath) {
     const preview = document.getElementById('file-preview');
+    previewCurrentPath = relPath;
     preview.innerHTML = '<span class="text-slate-400">⏳ جاري التحميل...</span>';
     try {
         const r = await fetch(API_BASE + '/api/file-content?path=' + encodeURIComponent(relPath));
         const data = await r.json();
         if (data.content) {
-            const escaped = data.content.substring(0, 2000).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-            preview.innerHTML = escaped + (data.content.length > 2000 ? '<br><br><span class="text-slate-400">... (أول 2000 حرف)</span>' : '');
+            previewFullContent = data.content;
+            showPreviewChunk(0);
         } else {
             preview.innerHTML = '<span class="text-red-400">تعذر تحميل الملف</span>';
+            previewFullContent = null;
         }
     } catch(e) {
         preview.innerHTML = '<span class="text-red-400">فشل الاتصال بالخادم</span>';
+        previewFullContent = null;
     }
+}
+
+function showPreviewChunk(offset) {
+    const preview = document.getElementById('file-preview');
+    if (!previewFullContent) return;
+    
+    const end = Math.min(offset + PREVIEW_CHUNK, previewFullContent.length);
+    const chunk = previewFullContent.substring(offset, end);
+    const escaped = chunk.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    
+    let html = '';
+    
+    // Show file info
+    html += `<div class="text-[10px] text-slate-400 mb-2 pb-2 border-b border-slate-100">
+        📄 ${previewCurrentPath} — ${previewFullContent.length.toLocaleString('ar-EG')} حرف
+    </div>`;
+    
+    // Show chunk
+    html += `<div class="leading-relaxed">${escaped}</div>`;
+    
+    // "Show more" button
+    if (end < previewFullContent.length) {
+        const remaining = previewFullContent.length - end;
+        html += `<div class="mt-3 pt-3 border-t border-slate-100 text-center">
+            <button onclick="showPreviewChunk(${end})" 
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl btn">
+                📖 إظهار المزيد (${remaining.toLocaleString('ar-EG')} حرف متبقي)
+            </button>
+            
+        </div>`;
+    }
+    
+    // "Show less" / "Back to top" button
+    if (offset > 0) {
+        html += `<div class="mt-2 pt-2 border-t border-slate-100 text-center">
+            <button onclick="showPreviewChunk(0)" 
+                    class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold rounded-xl btn">
+                ⬆️ العودة للأعلى
+            </button>
+            ${end < previewFullContent.length ? `<button onclick="showPreviewChunk(${end})" 
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl btn mr-2">
+                📖 إظهار المزيد
+            </button>` : ''}
+        </div>`;
+    }
+    
+    // Jump navigation
+    if (previewFullContent.length > PREVIEW_CHUNK * 2) {
+        const totalChunks = Math.ceil(previewFullContent.length / PREVIEW_CHUNK);
+        const currentChunk = Math.floor(offset / PREVIEW_CHUNK) + 1;
+        html += `<div class="mt-2 pt-2 border-t border-slate-100 text-center">
+            <span class="text-[10px] text-slate-400 font-bold">الجزء ${currentChunk} من ${totalChunks}</span>
+            <div class="flex gap-1 justify-center mt-1 flex-wrap">`;
+        
+        for (let i = 0; i < totalChunks; i++) {
+            const chunkStart = i * PREVIEW_CHUNK;
+            const active = chunkStart === offset;
+            html += `<button onclick="showPreviewChunk(${chunkStart})" 
+                class="w-8 h-8 text-[10px] font-bold rounded-lg btn ${active ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">${i+1}</button>`;
+        }
+        html += `</div></div>`;
+    }
+    
+    preview.innerHTML = html;
 }
 
 // ─── START ───────────────────────────────────────────
