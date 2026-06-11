@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>مركز قيادة الخزنة العلمية | Obsidian Vault Dashboard</title>
     <meta name="description" content="لوحة تحكم تفاعلية لخزنة Obsidian — تصفح، ابحث، عدّل، أضف ملاحظات، وصدّر ملفاتك">
+    <meta name="theme-color" content="#2F7DF6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="الخزنة">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -475,6 +483,59 @@ async function previewFile(relPath) {
 
 // ─── START ───────────────────────────────────────────
 init();
+
+// ─── PWA: Register Service Worker ───────────────────
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('✅ SW registered', reg.scope))
+        .catch(err => console.log('SW registration failed', err));
+}
+
+// ─── PWA: Install Prompt ────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show install button after 3 seconds if not already installed
+    setTimeout(() => {
+        if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches) {
+            showInstallBanner();
+        }
+    }, 3000);
+});
+
+function showInstallBanner() {
+    if (document.getElementById('install-banner')) return;
+    
+    const banner = document.createElement('div');
+    banner.id = 'install-banner';
+    banner.className = 'fixed bottom-4 right-4 left-4 md:left-auto md:right-4 md:w-96 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xl z-50 card animate-bounce';
+    banner.innerHTML = `
+        <div class="flex items-center gap-3 mb-3">
+            <span class="text-3xl">📚</span>
+            <div>
+                <h4 class="text-sm font-extrabold text-slate-900">تثبيت التطبيق</h4>
+                <p class="text-[10px] text-slate-500">أضف مركز قيادة الخزنة إلى الشاشة الرئيسية</p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="installPWA()" class="flex-1 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl btn">
+                📲 تثبيت
+            </button>
+            <button onclick="document.getElementById('install-banner').remove()" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl btn">
+                لاحقاً
+            </button>
+        </div>`;
+    document.body.appendChild(banner);
+}
+
+async function installPWA() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const result = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('install-banner')?.remove();
+}
 </script>
 </body>
 </html>
